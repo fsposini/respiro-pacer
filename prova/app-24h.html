@@ -22,7 +22,9 @@
     /* colori delle attività: quelli di sempre; scuriti il minimo indispensabile dove il testo bianco non arrivava a 4,5:1
        (recupero #5E9E2A, schermi #C2731B, fine lavoro #7d878b, sveglia #C79A2E, digiuno #B07A1E) */
     --fisica:#1565C8; --mente:#E5251D; --recupero:#4d8223; --terapie:#0E7F86; --schermi:#a96418; --svago:#A8457E; --puntuale:#7A5C9E; --giornata:#545E62;
-    --fine-lavoro:#6d767a; --sonno:#2E2A5A; --sveglia:#917022; --digiuno:#9b6c1a; --fine-digiuno:#8a6a2e; }
+    --fine-lavoro:#6d767a; --sonno:#2E2A5A; --sveglia:#917022; --digiuno:#9b6c1a; --fine-digiuno:#8a6a2e;
+    /* malattia (29/11/2026): rosso spento, diverso dal ROSSO dei segnali; guarigione verde scuro (testo bianco oltre 4,5:1) */
+    --malattia:#8a3a48; --guarito:#3f6f5a; }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:var(--bg) radial-gradient(1000px 700px at 50% -10%,var(--bg2),var(--bg)) no-repeat;color:var(--text);font:16px/1.4 'Segoe UI',system-ui,-apple-system,sans-serif;padding-bottom:40px}
   input,select,textarea{background-color:var(--bg2);color:var(--text);border-color:var(--line)}
@@ -65,6 +67,18 @@
   .log .it span.t{flex:1}
   .log input[type=time]{font:inherit;font-size:14px;padding:4px;border:1px solid var(--line);border-radius:7px;width:92px}
   .log .x{border:0;background:none;color:var(--no);font-size:20px;cursor:pointer;padding:0 4px}
+  /* sforzo percepito sulla riga di un'attività fisica (29/11/2026): pulsante piccolo dentro il testo */
+  .log .sf{border:1px solid var(--line);border-radius:12px;background:var(--panel-soft);color:var(--text);font:600 12.5px/1.2 inherit;padding:3px 8px;margin-left:4px;cursor:pointer;white-space:nowrap}
+  .log .sf.vuoto{color:var(--accent);border-color:var(--accent)}
+  /* malattia: riga nel riquadro «Adesso» con l'avviso */
+  .now .mal{margin-top:8px;border-radius:10px;padding:9px 11px;font-size:14px;line-height:1.4;background:rgba(138,58,72,.28);border:1px solid #c27a86;color:var(--text)}
+  .giorni{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .giorni button{flex:1 0 auto;border:1px solid var(--line);border-radius:9px;padding:9px 8px;font:600 14px inherit;background:var(--panel-soft);color:var(--text);cursor:pointer}
+  .giorni button.sel{background:var(--accent);border-color:var(--accent);color:#06222a}
+  .lvl.sf{flex-wrap:wrap}
+  .lvl.sf button{flex:0 0 calc((100% - 30px) / 6);padding:11px 0}
+  .lvl.sf button.sel{background:var(--accent);border-color:var(--accent);color:#06222a}
+  .estremi{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted);margin-top:6px}
   .note{font-size:13px;color:var(--muted)}
   .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel-soft);color:var(--text);border:1px solid var(--accent);box-shadow:var(--shadow);padding:10px 16px;border-radius:20px;font-size:14.5px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
   .toast.show{opacity:.97}
@@ -257,6 +271,29 @@
   <div class="row"><button class="plain" id="dlgCancel">Annulla</button></div>
 </dialog>
 
+<!-- sforzo percepito (29/11/2026): numeri da 0 a 10, etichette solo ai due estremi (decisione di Federico, 28/11) -->
+<dialog id="dlgSforzo">
+  <b>Quanto è stato faticoso?</b>
+  <div class="note" id="sfCosa"></div>
+  <div class="lvl sf" id="sfNumeri"></div>
+  <div class="estremi"><span>0 = per niente faticoso</span><span>10 = massimo sforzo</span></div>
+  <div class="row"><button class="plain" id="sfSalta" style="flex:1">Salta</button><button class="plain" id="sfTogli" style="flex:1">Togli il punteggio</button></div>
+</dialog>
+
+<!-- malattia (29/11/2026): stato di salute con inizio e fine, anche di più giorni -->
+<dialog id="dlgMal">
+  <b id="malTitolo">Da quando ti senti male?</b>
+  <div class="giorni" id="malDaG"></div>
+  <label style="display:block;margin-top:8px">alle <input type="time" id="malDaOra" style="font:inherit;font-size:18px;padding:6px;border:1px solid var(--line);border-radius:9px;width:100%"></label>
+  <div id="malFineBox" style="margin-top:12px">
+    <b>Quando sei guarito?</b>
+    <div class="giorni" id="malAG"></div>
+    <label style="display:block;margin-top:8px">alle <input type="time" id="malAOra" style="font:inherit;font-size:18px;padding:6px;border:1px solid var(--line);border-radius:9px;width:100%"></label>
+  </div>
+  <p class="note" id="malAvviso" style="margin:10px 0 0"></p>
+  <div class="row"><button class="plain" id="malAnnulla">Annulla</button><button class="main" id="malOk" style="width:auto;flex:1">Segna</button></div>
+</dialog>
+
 <dialog id="dlgPast">
   <b id="pastTitle">Ho dimenticato di segnare</b>
   <div class="note" id="pastNote">Scegli l'attività e gli orari, anche approssimati.</div>
@@ -341,7 +378,10 @@ const VOCE = (() => {
     ['Bicicletta', /\b(bici\w*|pedal\w*|ciclismo|spinning)\b/],
     // nuoto (08/11): voce a sé, perché in acqua la fascia di solito si toglie; prima di Allenamento
     ['Nuoto', /\b(nuot\w*|piscina|bracciate)\b/],
-    ['Allenamento', /\b(palestra|allen\w*|corsa|corr[eo]\w*|jogging|tennis|padel|calcetto|pesi|crossfit|sport)\b/],
+    // 29/11/2026: forza muscolare e maschera ipossica sono voci a sé (prima di Allenamento: «allenamento con i pesi» = forza)
+    ['Allenamento ipossico', /\b(ipossi\w*|hypoxi\w*|maschera)\b/],
+    ['Allenamento di forza (pesi)', /\b(pesi|sollevament\w*|bilanciere|manubri\w*|kettlebell|squat|panca|forza muscolare|allenamento di forza)\b/],
+    ['Allenamento', /\b(palestra|allen\w*|corsa|corr[eo]\w*|jogging|tennis|padel|calcetto|crossfit|sport)\b/],
     ['Camminata', /\b(passeggi\w*|cammin\w*|a piedi|giro col cane|cane fuori)\b/],
     ['Scale / lavoro fisico', /\b(scale|giardinaggio|pulizie|faccende|trasloco|lavoro fisico|spesa pesante)\b/],
     ['Guida', /\b(guid\w*|macchina|in auto|traffico|al volante)\b/],
@@ -408,6 +448,9 @@ const VOCE = (() => {
       if (/\b(fine (del )?digiuno|rott\w* (il )?digiuno|romp\w* (il )?digiuno|interromp\w* (il )?digiuno|interrott\w* (il )?digiuno|finit\w* (il )?digiuno|finisco (il )?digiuno|chius\w* (il )?digiuno|smess\w* (il |di fare )?(il )?digiuno|termin\w* (il )?digiuno)\b/.test(s)) return { ...out, azione: 'digiuno_fine' };
       if (/\b(inizi\w* (il |a fare )?(il )?digiuno|cominci\w* (il |a fare )?(il )?digiuno|parte il digiuno|ultimo pasto)\b/.test(s)) return { ...out, azione: 'digiuno_inizio' };
     }
+    // malattia (29/11/2026): stato di salute con inizio e fine, non un'attività
+    if (/\b(guarit\w*|sfebbrat\w*)\b/.test(s) && !/\bnon (sono )?(ancora )?guarit/.test(s)) return { ...out, azione: 'malattia_fine' };
+    if (/\b(sono malat\w*|mi sono ammalat\w*|mi sento male|ho la febbre|ho febbre|ho l influenza|ho preso l influenza|ho il covid)\b/.test(s)) return { ...out, azione: 'malattia_inizio' };
     // sonno e lavoro
     if (/\b(vado a dormire|vado a letto|a letto|buonanotte|mi corico|spengo la luce)\b/.test(s) && !/\bsvegli/.test(s)) return { ...out, azione: 'dormo' };
     if (/\b(svegliat\w*|sveglio|sveglia|buongiorno|mi alzo|alzat\w*)\b/.test(s)) return { ...out, azione: 'sveglio' };
@@ -451,7 +494,9 @@ if (typeof module !== 'undefined') module.exports = VOCE;
   // tipo: 'durata' = inizia e resta attiva; 'puntuale' = un tocco, con una finestra di analisi di default (minuti)
   const GRUPPI = [
     { id: 'fisica', nome: 'Attività fisica', col: 'var(--fisica)', voci: [
-      ['Camminata', 'durata'], ['Allenamento', 'durata'], ['Bicicletta', 'durata'], ['Nuoto', 'durata'], ['Scale / lavoro fisico', 'durata'] ] },
+      ['Camminata', 'durata'], ['Allenamento', 'durata'], ['Bicicletta', 'durata'], ['Nuoto', 'durata'], ['Scale / lavoro fisico', 'durata'],
+      // 29/11/2026 (Federico): «Allenamento» è troppo generico; forza muscolare e maschera ipossica si vogliono distinguere
+      ['Allenamento di forza (pesi)', 'durata'], ['Allenamento ipossico', 'durata'] ] },
     { id: 'mente', nome: 'Lavoro e mente', col: 'var(--mente)', voci: [
       ['Riunione di lavoro', 'durata'], ['Attività mentale / PC', 'durata'], ['Telefonata o discussione difficile', 'durata'], ['Guida', 'durata'] ] },
     { id: 'recupero', nome: 'Recupero', col: 'var(--recupero)', voci: [
@@ -473,8 +518,13 @@ if (typeof module !== 'undefined') module.exports = VOCE;
   CAT['Sonno'] = { cat: 'giornata', col: 'var(--giornata)', tipo: 'sfondo' };
   // il digiuno è una fascia di sfondo indipendente: può comprendere la notte, il lavoro e le altre attività
   CAT['Digiuno'] = { cat: 'giornata', col: 'var(--digiuno)', tipo: 'sfondo' };
+  // malattia (29/11/2026): fascia di sfondo come il digiuno, anche di più giorni; passa da sola nei segmenti successivi finché è aperta
+  CAT['Malattia'] = { cat: 'salute', col: 'var(--malattia)', tipo: 'sfondo' };
   CAT['Nota'] = { cat: 'altro', col: '#9aa5a9', tipo: 'puntuale', win: 15 };
   CAT['Telefono / social'] = CAT['Telefono / tablet / social']; // nome della prima versione, per i diari già iniziati
+  const eFisica = label => !!(CAT[label] && CAT[label].cat === 'fisica');
+  // testo dell'avviso (proposto nel piano del 28/11, approvato da Federico il 29/11)
+  const TESTO_MALATTIA = 'Con la malattia il monitoraggio non si interpreta. Avvisa il medico: decide lui se sospendere.';
 
   // ---- memoria del diario (17/11/2026): due pagine o due schede aperte sullo stesso telefono (anche il diario vecchio, che usa
   // la stessa chiave) non devono più cancellarsi le voci a vicenda. Ogni voce ha un identificativo interno ("id", mai mandato al
@@ -711,7 +761,9 @@ if (typeof module !== 'undefined') module.exports = VOCE;
     const cur = aperta('durata');
     if (cur && cur.label === label) {
       chiudi(cur, t); save(); render();
-      toast(label + ': fine alle ' + hhmm(t)); if (TOGLIE_FASCIA.test(label)) avvisoRimessa(label);
+      toast(label + ': fine alle ' + hhmm(t));
+      // attività fisica chiusa con un gesto esplicito: prima lo sforzo percepito, poi (nuoto) il consiglio del cambio
+      chiediSforzo(cur, () => { if (TOGLIE_FASCIA.test(label)) avvisoRimessa(label); });
       return;
     }
     const eraSenzaFascia = cur && TOGLIE_FASCIA.test(cur.label);
@@ -782,21 +834,22 @@ if (typeof module !== 'undefined') module.exports = VOCE;
       const label = sel.value, c = CAT[label], nowMs = Date.now();
       const at = v => { const [h, m] = v.split(':').map(Number), d = new Date(nowMs); d.setHours(h, m, 0, 0); return d.getTime(); };
       if (!$('pastTo').value) return;
-      let fine = at($('pastTo').value); if (fine > nowMs + 60000) fine -= 864e5;
+      let fine = at($('pastTo').value), fatta = null; if (fine > nowMs + 60000) fine -= 864e5;
       if (c.tipo === 'puntuale') { D.voci.push({ label, inizio: fine, fine: fine + c.win * 60000, puntuale: true }); }
       else {
         if (!$('pastFrom').value) return;
         let inizio = at($('pastFrom').value); while (inizio > fine - 60000) inizio -= 864e5;
         // se l'attività dimenticata è quella ancora aperta, la chiude invece di duplicarla
         const open = apertaLabel(label);
-        if (open) { open.inizio = Math.min(open.inizio, inizio); open.fine = fine; }
-        else D.voci.push({ label, inizio, fine });
+        if (open) { open.inizio = Math.min(open.inizio, inizio); open.fine = fine; fatta = open; }
+        else { fatta = { label, inizio, fine }; D.voci.push(fatta); }
         // un digiuno finisce con un pasto: lo aggiunge se non è già segnato vicino alla fine
         if (label === 'Digiuno' && !D.voci.some(v => v.label === 'Pasto' && Math.abs(v.inizio - fine) <= 30 * 60000))
           D.voci.push({ label: 'Pasto', inizio: fine, fine: fine + CAT['Pasto'].win * 60000, puntuale: true });
       }
       save(); render(); dlg.close(); toast(label + ' registrato');
-      if (TOGLIE_FASCIA.test(label) && fine > nowMs - 2 * 3600000) avvisoRimessa(label); // segnata dopo, ma finita da poco
+      const rimessa = () => { if (TOGLIE_FASCIA.test(label) && fine > nowMs - 2 * 3600000) avvisoRimessa(label); }; // segnata dopo, ma finita da poco
+      if (fatta) chiediSforzo(fatta, rimessa); else rimessa();   // attività fisica con l'orario di fine: sforzo percepito
     };
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
@@ -806,6 +859,7 @@ if (typeof module !== 'undefined') module.exports = VOCE;
     sincronizza();
     const prima = foto(), t = r.t;
     let rimessa = null; // voce senza fascia appena chiusa: alla fine si consiglia il cambio
+    let finita = null;  // attività chiusa o raccontata a voce come finita: se è fisica si chiede lo sforzo percepito (29/11/2026)
     const chiudiTutto = () => { const a = aperta('durata'); if (a) { chiudi(a, t); if (TOGLIE_FASCIA.test(a.label)) rimessa = a.label; } };
     let txt;
     switch (r.azione) {
@@ -817,14 +871,26 @@ if (typeof module !== 'undefined') module.exports = VOCE;
         // "finita la respirazione" chiude anche una respirazione di coerenza, vagale o Wim Hof in corso (e viceversa)
         const stessaFamiglia = r.label && /^Respirazione/.test(r.label) ? D.voci.find(v => v.fine == null && /^Respirazione/.test(v.label)) : null;
         const cur = r.label ? (apertaLabel(r.label) || stessaFamiglia) : aperta('durata');
-        if (cur) { chiudi(cur, t); txt = `${cur.label}: fine alle ${hhmm(t)}`; if (TOGLIE_FASCIA.test(cur.label)) rimessa = cur.label; break; }
+        if (cur) { chiudi(cur, t); txt = `${cur.label}: fine alle ${hhmm(t)}`; finita = cur; if (TOGLIE_FASCIA.test(cur.label)) rimessa = cur.label; break; }
         if (r.label) return passato(r.label, 'Quando era iniziata?', `"${r.label}" non risultava in corso: indica gli orari, anche approssimati.`);
         $('voiceOut').innerHTML = '<div class="note" style="margin-top:8px;color:var(--giallo)">Non c\'è nessuna attività in corso da chiudere.</div>'; return;
       }
       case 'intervallo': {
         // se comincia adesso, chiude l'attività precedente (la fascia di lavoro resta aperta)
         if (r.inCorso) { const a = aperta('durata'); if (a) { chiudi(a, r.from); if (TOGLIE_FASCIA.test(a.label)) rimessa = a.label; } }
-        D.voci.push({ label: r.label, inizio: r.from, fine: r.to }); txt = `${r.label} dalle ${hhmm(r.from)} alle ${hhmm(r.to)}`; break;
+        const nv = { label: r.label, inizio: r.from, fine: r.to }; D.voci.push(nv); txt = `${r.label} dalle ${hhmm(r.from)} alle ${hhmm(r.to)}`;
+        if (!r.inCorso && r.to <= Date.now() + 60000) finita = nv;   // già finita («ho fatto 30 minuti di camminata»)
+        break;
+      }
+      case 'malattia_inizio': {
+        const ml = apertaLabel('Malattia');
+        if (ml) { $('voiceOut').innerHTML = `<div class="note" style="margin-top:8px">La malattia è già segnata da ${quando(ml.inizio)}.</div>`; return; }
+        D.voci.push({ label: 'Malattia', inizio: t, fine: null }); txt = `malattia da ${quando(t)}`; break;
+      }
+      case 'malattia_fine': {
+        const ml = apertaLabel('Malattia');
+        if (!ml) return malattia('intervallo');
+        chiudi(ml, t); txt = `guarito: malattia chiusa ${quando(t)}`; break;
       }
       case 'puntuale': { const c = CAT[r.label]; const v = { label: r.label, inizio: t, fine: t + c.win * 60000, puntuale: true }; if (r.livello) v.livello = r.livello; D.voci.push(v); txt = `${r.label}${r.livello ? ' ' + r.livello + '/5' : ''} alle ${hhmm(t)}`; break; }
       case 'dormo': { chiudiTutto(); const w = apertaLabel('Lavoro'); if (w) chiudi(w, t); if (!apertaLabel('Sonno')) D.voci.push({ label: 'Sonno', inizio: t, fine: null }); txt = `a letto alle ${hhmm(t)}`; break; }
@@ -853,9 +919,12 @@ if (typeof module !== 'undefined') module.exports = VOCE;
     $('voiceUndo').onclick = () => { annullaCambiamenti(fatti); $('voiceOut').innerHTML = '<div class="note" style="margin-top:8px">Annullato.</div>'; };
     const iniziaSenzaFascia = (r.azione === 'inizio' || (r.azione === 'intervallo' && r.inCorso)) && TOGLIE_FASCIA.test(r.label);
     const finitaDaPoco = r.azione === 'intervallo' && !r.inCorso && TOGLIE_FASCIA.test(r.label) && r.to > Date.now() - 2 * 3600000; // "ho fatto la doccia"
-    if (iniziaSenzaFascia) avvisoFascia();
-    else if (finitaDaPoco) avvisoRimessa(r.label);
-    else if (rimessa) avvisoRimessa(rimessa);
+    const fascia = () => {
+      if (iniziaSenzaFascia) avvisoFascia();
+      else if (finitaDaPoco) avvisoRimessa(r.label);
+      else if (rimessa) avvisoRimessa(rimessa);
+    };
+    if (finita) chiediSforzo(finita, fascia); else fascia();
   }
   function segnaVoce() {
     const inp = $('voiceIn'), s = inp.value.trim(); if (!s) return;
@@ -878,6 +947,84 @@ if (typeof module !== 'undefined') module.exports = VOCE;
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
 
+  // ---- sforzo percepito (29/11/2026) ----
+  // Alla chiusura ESPLICITA di un'attività fisica (secondo tocco, «Fine …», orario di fine indicato dopo, «finito …» detto a voce)
+  // il diario chiede quanto è stata faticosa, da 0 a 10. Facoltativo: «Salta» non scrive niente (meglio un dato mancante che uno
+  // inventato). Le chiusure automatiche (si inizia un'altra attività, si va a dormire) non chiedono nulla: il punteggio si dà
+  // dopo con il pulsante «sforzo» sulla riga dell'elenco di oggi. Il valore è il campo «sforzo» della voce (intero 0-10), che
+  // entra da solo nell'impronta J e nell'unione a tre vie (J usa tutti i campi) e nel file mandato al medico.
+  // «poi» parte quando la finestra si chiude, in qualunque modo (numero, Salta, tasto Esc): per esempio il consiglio del cambio.
+  function chiediSforzo(v, poi, daElenco) {
+    const dlg = $('dlgSforzo'), id = v && v.id;
+    if (!id || !eFisica(v.label) || v.fine == null || dlg.open) { if (poi) poi(); return; }
+    $('sfCosa').textContent = v.label + ' · ' + hhmm(v.inizio) + '–' + hhmm(v.fine) + ' (' + durTxt(v.fine - v.inizio) + ')';
+    const box = $('sfNumeri');
+    box.innerHTML = Array.from({ length: 11 }, (_, n) => `<button data-n="${n}"${v.sforzo === n ? ' class="sel"' : ''}>${n}</button>`).join('');
+    const scrivi = n => {   // n = null: togli il punteggio
+      sincronizza();
+      const x = trova(id);
+      if (x) { if (n == null) delete x.sforzo; else x.sforzo = n; save(); render(); toast(n == null ? 'Punteggio tolto' : x.label + ': sforzo ' + n + '/10'); }
+      dlg.close();
+    };
+    box.querySelectorAll('button').forEach(b => b.onclick = () => scrivi(+b.dataset.n));
+    $('sfSalta').textContent = daElenco ? 'Annulla' : 'Salta';
+    $('sfSalta').onclick = () => dlg.close();
+    $('sfTogli').style.display = v.sforzo != null ? '' : 'none';
+    $('sfTogli').onclick = () => scrivi(null);
+    dlg.onclose = () => { dlg.onclose = null; if (poi) poi(); };
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+
+  // ---- malattia (29/11/2026) ----
+  // Stato di salute con inizio e fine, anche di più giorni (decisione di Federico, 26/11: con la malattia il monitoraggio non si
+  // interpreta; il paziente avvisa il medico, che decide se sospendere). L'app NON ferma la registrazione e NON scrive a nessuno:
+  // l'avviso è solo un testo. modo: 'inizio' (da quando, resta aperta) · 'intervallo' (inizio e guarigione, se l'inizio non era
+  // segnato) · 'fine' (chiude quella aperta adesso; l'ora si corregge dall'elenco). I giorni si scelgono con pulsanti, non con il
+  // calendario: «Ho dimenticato di segnare» vale solo per le ultime 24 ore, una malattia di solito dura di più.
+  function malattia(modo) {
+    sincronizza();
+    const ml = apertaLabel('Malattia');
+    if (modo === 'fine') {
+      if (!ml) return malattia('intervallo');
+      const t = Date.now(); chiudi(ml, t); save(); render();
+      toast('Guarito: malattia chiusa ' + quando(t) + ' (' + durTxt(ml.fine - ml.inizio) + '). Se eri guarito prima, correggi l\'ora nell\'elenco.', 5000);
+      return;
+    }
+    if (modo === 'inizio' && ml) { toast('La malattia è già segnata da ' + quando(ml.inizio)); return; }
+    const dlg = $('dlgMal'), conFine = modo === 'intervallo';
+    $('malTitolo').textContent = conFine ? 'Quando è cominciata la malattia?' : 'Da quando ti senti male?';
+    $('malFineBox').style.display = conFine ? '' : 'none';
+    $('malAvviso').textContent = TESTO_MALATTIA;
+    const scelta = { da: 0, a: 0 };
+    const giorni = (boxId, k, n) => {
+      const box = $(boxId), nomi = ['Oggi', 'Ieri', '2 giorni fa', '3 giorni fa', '4 giorni fa', '5 giorni fa'].slice(0, n);
+      box.innerHTML = nomi.map((s, i) => `<button type="button" data-g="${i}"${scelta[k] === i ? ' class="sel"' : ''}>${s}</button>`).join('');
+      box.querySelectorAll('button').forEach(b => b.onclick = () => { scelta[k] = +b.dataset.g; box.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); });
+    };
+    giorni('malDaG', 'da', 6); giorni('malAG', 'a', 4);
+    const ora = hhmm(Date.now());
+    $('malDaOra').value = conFine ? '08:00' : ora; $('malAOra').value = ora;
+    const quandoMs = (g, v) => { const [h, m] = v.split(':').map(Number), d = new Date(); d.setDate(d.getDate() - g); d.setHours(h, m, 0, 0); return d.getTime(); };
+    $('malAnnulla').onclick = () => dlg.close();
+    $('malOk').onclick = () => {
+      if (!$('malDaOra').value || (conFine && !$('malAOra').value)) return;
+      sincronizza();
+      const now = Date.now(), inizio = quandoMs(scelta.da, $('malDaOra').value);
+      if (inizio > now + 60000) { toast('Quell\'orario non è ancora arrivato: scegli il giorno giusto'); return; }
+      if (apertaLabel('Malattia')) { dlg.close(); render(); toast('La malattia è già segnata'); return; }   // segnata nel frattempo da un'altra pagina
+      if (conFine) {
+        const fine = Math.min(quandoMs(scelta.a, $('malAOra').value), now);
+        if (fine <= inizio) { toast('La guarigione deve venire dopo l\'inizio'); return; }
+        D.voci.push({ label: 'Malattia', inizio, fine });
+        save(); render(); dlg.close(); toast('Malattia segnata: da ' + quando(inizio) + ' a ' + quando(fine), 4000);
+      } else {
+        D.voci.push({ label: 'Malattia', inizio, fine: null });
+        save(); render(); dlg.close(); toast('Malattia segnata da ' + quando(inizio), 4000);
+      }
+    };
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+
   // ---- scudo contro i tocchi sbagliati sugli orari (18/11/2026) ----
   // Segnalato da Federico: cambiando un'ora con la rotella dell'iPhone si segnava un'attività sottostante (per esempio
   // «Respirazione di coerenza»). Cause probabili (DEDOTTE, non riprodotte su iPhone): il tocco che chiude la rotella cade sul
@@ -885,27 +1032,52 @@ if (typeof module !== 'undefined') module.exports = VOCE;
   // è aperto e per 600 ms dopo la sua chiusura (o la chiusura di una finestra) i tocchi sui pulsanti delle attività, della
   // giornata, su «Fine …» e sulla × dell'elenco si ignorano in silenzio; i pulsanti delle finestre («Annulla», «Correggi»,
   // «Registra»…) e dei messaggi in basso restano attivi. (b) Niente si ridisegna mentre un orario è aperto: si rimanda.
-  const SCUDO_MS = 600, PROTETTI = '#groups button, #bFine, #log [data-del]';
-  let scudoFino = 0, renderRimandato = false;
+  // (29/11/2026) Federico: il difetto c'è ancora. Lo scudo del 18/11 decideva solo al momento del «click», cioè quando il dito
+  // si ALZA: un dito appoggiato mentre la rotella si chiudeva e alzato dopo 600 ms passava. Ora (cause sempre DEDOTTE, non
+  // riprodotte su iPhone):
+  //  (c) un tocco su un pulsante protetto vale solo se è COMINCIATO (pointerdown) su quel pulsante a rotella chiusa e fuori dai
+  //      600 ms, e se il dito non si è spostato di più di 12 px (uno scorrimento non è un tocco);
+  //  (d) entro 3 secondi dall'uso di un orario o dalla chiusura di una finestra, un «click» senza un inizio di tocco sul pulsante
+  //      si ignora (può essere il tocco che ha chiuso la rotella, rigirato dall'iPhone su ciò che c'era sotto);
+  //  (e) nel registro tecnico restano: apertura e chiusura della rotella, ogni tocco ignorato con il motivo, ogni tocco accettato
+  //      nei 10 secondi dopo un orario. Se il difetto si ripete, il registro (Altre opzioni → Registro tecnico → Copia) lo spiega.
+  const SCUDO_MS = 600, DOPO_ORARIO_MS = 3000, MOSSO_PX = 12, PROTETTI = '#groups button, #bFine, #log [data-del], #log [data-sf]';
+  let scudoFino = 0, renderRimandato = false, ultimoOrario = 0, tocco = null;
   const eOra = el => !!(el && el.matches && el.matches('input[type=time]'));
   function oraAperta() { const a = document.activeElement; if (!eOra(a)) return false; const d = a.closest('dialog'); return !d || d.open; }   // un orario in una finestra chiusa non conta
   const scudoAttivo = () => oraAperta() || Date.now() < scudoFino;
+  const logT = s => { if (window.APP24 && APP24.log) APP24.log(s); };
+  const nomeOra = el => el.id || (el.dataset.f != null ? 'fine nell\'elenco' : 'inizio nell\'elenco');
+  const nomeTasto = b => b.dataset.l || b.dataset.s || (b.dataset.del ? 'togli voce' : '') || (b.dataset.sf ? 'sforzo' : '') || b.textContent.trim().slice(0, 40);
   function rendiRimandato() { setTimeout(() => { if (renderRimandato && !oraAperta()) render(); }, 0); }
-  document.addEventListener('focusin', e => { if (eOra(e.target)) scudoFino = Math.max(scudoFino, Date.now() + SCUDO_MS); }, true);
-  document.addEventListener('focusout', e => { if (eOra(e.target)) { scudoFino = Date.now() + SCUDO_MS; rendiRimandato(); } }, true);
-  document.addEventListener('close', e => { if (e.target && e.target.tagName === 'DIALOG') { scudoFino = Date.now() + SCUDO_MS; rendiRimandato(); } }, true);   // «close» non risale: si prende in cattura
+  document.addEventListener('focusin', e => { if (eOra(e.target)) { scudoFino = Math.max(scudoFino, Date.now() + SCUDO_MS); ultimoOrario = Date.now(); logT('Rotella aperta (' + nomeOra(e.target) + ')'); } }, true);
+  document.addEventListener('focusout', e => { if (eOra(e.target)) { scudoFino = Date.now() + SCUDO_MS; ultimoOrario = Date.now(); logT('Rotella chiusa (' + nomeOra(e.target) + ')'); rendiRimandato(); } }, true);
+  document.addEventListener('close', e => { if (e.target && e.target.tagName === 'DIALOG') { scudoFino = Date.now() + SCUDO_MS; ultimoOrario = Date.now(); rendiRimandato(); } }, true);   // «close» non risale: si prende in cattura
+  document.addEventListener('pointerdown', e => {
+    const b = e.target && e.target.closest ? e.target.closest(PROTETTI) : null;
+    tocco = b ? { b, t: Date.now(), x: e.clientX, y: e.clientY, buono: !scudoAttivo(), mosso: false } : null;
+  }, true);
+  document.addEventListener('pointermove', e => { if (tocco && !tocco.mosso && Math.hypot(e.clientX - tocco.x, e.clientY - tocco.y) > MOSSO_PX) tocco.mosso = true; }, true);
+  document.addEventListener('pointercancel', () => { if (tocco) tocco.mosso = true; }, true);
   window.addEventListener('click', e => {
     const b = e.target && e.target.closest ? e.target.closest(PROTETTI) : null;
-    if (!b || !scudoAttivo()) return;
+    if (!b) return;
+    const ora = Date.now(), t = tocco && tocco.b === b && ora - tocco.t < 5000 ? tocco : null;
+    tocco = null;
+    const perche = scudoAttivo() ? 'subito dopo un orario o una finestra'
+      : t && !t.buono ? 'tocco cominciato con la rotella aperta o appena chiusa'
+      : t && t.mosso ? 'il dito si è spostato: era uno scorrimento'
+      : !t && ora - ultimoOrario < DOPO_ORARIO_MS ? 'nessun inizio di tocco sul pulsante, subito dopo un orario o una finestra' : '';
+    if (!perche) { if (ora - ultimoOrario < 10000) logT('Tocco accettato su «' + nomeTasto(b) + '», ' + (ora - ultimoOrario) + ' ms dopo un orario o una finestra'); return; }
     e.preventDefault(); e.stopImmediatePropagation();   // in silenzio: nessun messaggio al paziente
-    if (window.APP24 && APP24.log) APP24.log('Tocco ignorato su «' + (b.dataset.l || b.dataset.s || (b.dataset.del ? 'togli voce' : '') || b.textContent.trim().slice(0, 40)) + '» (subito dopo un orario o una finestra)');
+    logT('Tocco ignorato su «' + nomeTasto(b) + '» (' + perche + ')');
   }, true);
 
   function render() {
     // mai ridisegnare mentre è aperta la rotella di un orario: la chiuderebbe e cambierebbe i pulsanti sotto il dito
     if (oraAperta()) { renderRimandato = true; return; }
     renderRimandato = false;
-    const cur = aperta('durata'), sl = apertaLabel('Sonno'), wk = apertaLabel('Lavoro'), dg = apertaLabel('Digiuno');
+    const cur = aperta('durata'), sl = apertaLabel('Sonno'), wk = apertaLabel('Lavoro'), dg = apertaLabel('Digiuno'), ml = apertaLabel('Malattia');
     // attività con durata già detta ("5 minuti di respirazione"), ancora in corso
     const plan = !cur && !sl && D.voci.filter(v => !v.puntuale && v.fine && v.inizio <= Date.now() && v.fine > Date.now() && CAT[v.label] && CAT[v.label].tipo === 'durata').sort((a, b) => b.inizio - a.inizio)[0];
     $('now').innerHTML = `<div class="lab">Adesso</div>
@@ -913,8 +1085,12 @@ if (typeof module !== 'undefined') module.exports = VOCE;
       <div class="since">${sl ? 'dalle ' + hhmm(sl.inizio) : cur ? 'dalle ' + hhmm(cur.inizio) + ' · ' + durTxt(Date.now() - cur.inizio) : plan ? 'dalle ' + hhmm(plan.inizio) + ' alle ' + hhmm(plan.fine) + ' · si chiude da sola' : 'Tocca un pulsante quando inizi qualcosa.'}</div>
       ${wk ? `<div class="bg">In orario di lavoro dalle ${hhmm(wk.inizio)}</div>` : ''}
       ${dg ? `<div class="bg">In digiuno dalle ${hhmm(dg.inizio)} · ${durTxt(Date.now() - dg.inizio)}</div>` : ''}
+      ${ml ? `<div class="mal" id="malAdesso"><b>In malattia da ${quando(ml.inizio)}</b><br>${TESTO_MALATTIA}</div>` : ''}
       ${cur && !sl ? '<button class="plain" id="bFine">Fine ' + cur.label.toLowerCase() + '</button>' : ''}`;
-    const bf = $('bFine'); if (bf) bf.onclick = () => { sincronizza(); chiudi(cur, Date.now()); save(); render(); toast('Fine alle ' + hhmm(Date.now())); if (TOGLIE_FASCIA.test(cur.label)) avvisoRimessa(cur.label); };
+    const bf = $('bFine'); if (bf) bf.onclick = () => {
+      sincronizza(); chiudi(cur, Date.now()); save(); render(); toast('Fine alle ' + hhmm(Date.now()));
+      chiediSforzo(cur, () => { if (TOGLIE_FASCIA.test(cur.label)) avvisoRimessa(cur.label); });   // attività fisica: prima lo sforzo percepito
+    };
 
     $('groups').innerHTML = GRUPPI.map(g => `<h2>${g.nome}</h2><div class="grid">${g.voci.map(([l]) =>
       `<button class="btn${cur && cur.label === l ? ' on' : ''}" style="background:${g.col}" data-l="${l}">${l}</button>`).join('')}</div>`).join('') +
@@ -925,6 +1101,10 @@ if (typeof module !== 'undefined') module.exports = VOCE;
         <button class="btn" style="background:var(--sveglia);grid-column:1 / -1" id="bWake">Mi sono svegliato</button>
         <button class="btn" style="background:var(--digiuno)${dg ? ';opacity:.55' : ''}" id="bFastStart" ${dg ? 'disabled' : ''}>Inizio digiuno<small>${dg ? 'dalle ' + hhmm(dg.inizio) : 'dopo l\'ultimo pasto'}</small></button>
         <button class="btn" style="background:var(--fine-digiuno)" id="bFastEnd">Fine digiuno<small>segna anche il pasto</small></button>
+      </div>
+      <h2>Salute</h2><div class="grid">
+        <button class="btn" style="background:var(--malattia)${ml ? ';opacity:.55' : ''}" id="bMalStart" ${ml ? 'disabled' : ''}>Mi sento male / sono malato<small>${ml ? 'da ' + quando(ml.inizio) : ''}</small></button>
+        <button class="btn" style="background:var(--guarito)" id="bMalEnd">Sono guarito</button>
       </div>`;
     document.querySelectorAll('[data-l]').forEach(b => b.onclick = () => tocca(b.dataset.l));
     document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => sfondo(b.dataset.s));
@@ -932,6 +1112,8 @@ if (typeof module !== 'undefined') module.exports = VOCE;
     $('bFastStart').onclick = digiuno;
     $('bFastEnd').onclick = () => apertaLabel('Digiuno') ? digiuno() : passato('Digiuno', 'Quando avevi iniziato il digiuno?', 'L\'inizio non era stato segnato: indica l\'ora dell\'ultimo pasto e quella in cui hai mangiato di nuovo.');
     $('bWorkEnd').onclick = () => apertaLabel('Lavoro') ? sfondo('Lavoro') : passato('Lavoro', 'A che ora avevi iniziato a lavorare?', 'L\'inizio non era stato segnato: indicalo qui, anche approssimato.');
+    $('bMalStart').onclick = () => malattia('inizio');
+    $('bMalEnd').onclick = () => malattia(apertaLabel('Malattia') ? 'fine' : 'intervallo');
     // in cima, non in fondo: chi si ricorda dopo deve trovarlo subito
     $('groups').insertAdjacentHTML('afterbegin', '<button class="plain" id="bPast" style="width:100%;margin-top:4px;padding:13px">＋ Segna qualcosa fatto prima, con l\'orario</button>');
     $('bPast').onclick = () => passato();
@@ -942,7 +1124,7 @@ if (typeof module !== 'undefined') module.exports = VOCE;
         <span class="dot" style="background:${CAT[v.label] ? CAT[v.label].col : '#999'}"></span>
         <input type="time" value="${hhmm(v.inizio)}" data-i="${i}">
         ${!v.puntuale && v.fine ? `<span class="note">→</span><input type="time" value="${hhmm(v.fine)}" data-f="${i}" title="ora di fine">` : ''}
-        <span class="t">${v.nota ? 'Nota: “' + String(v.nota).replace(/[<>&]/g, '') + '”' : String(v.label).replace(/[<>&]/g, '')}${v.livello ? ' (' + v.livello + '/5)' : ''}${v.puntuale ? '' : v.fine ? ' · ' + durTxt(v.fine - v.inizio) : ' · in corso'}</span>
+        <span class="t">${v.nota ? 'Nota: “' + String(v.nota).replace(/[<>&]/g, '') + '”' : String(v.label).replace(/[<>&]/g, '')}${v.livello ? ' (' + v.livello + '/5)' : ''}${v.puntuale ? '' : v.fine ? ' · ' + durTxt(v.fine - v.inizio) : ' · in corso'}${eFisica(v.label) && !v.puntuale && v.fine != null ? ` <button class="sf${Number.isInteger(v.sforzo) ? '' : ' vuoto'}" data-sf="${i}">${Number.isInteger(v.sforzo) ? 'sforzo ' + v.sforzo + '/10' : 'sforzo?'}</button>` : ''}</span>
         <button class="x" data-del="${i}" aria-label="togli">×</button></div>`).join('') : '<div class="it note">Ancora niente.</div>';
     // 11/11/2026: l'orario si salva solo quando la rotella si chiude (spunta), non mentre gira. Prima si salvava a ogni
     // "change", che l'iPhone manda a ogni scatto della rotella: il diario ridisegnava l'elenco, la rotella si chiudeva e
@@ -955,7 +1137,8 @@ if (typeof module !== 'undefined') module.exports = VOCE;
         const prima = foto(), [h, m] = inp.value.split(':').map(Number);
         if (inp.dataset.f != null) {
           const v = trova(inp.dataset.f); if (!v) { render(); return; }   // tolta nel frattempo da un'altra pagina
-          const d = new Date(v.inizio);
+          // la malattia dura anche più giorni: si cambia l'ora nel giorno della fine, non in quello dell'inizio (29/11/2026)
+          const d = new Date(v.label === 'Malattia' && v.fine != null ? v.fine : v.inizio);
           d.setHours(h, m, 0, 0);
           if (d.getTime() <= v.inizio) d.setDate(d.getDate() + 1); // la fine dopo mezzanotte cade il giorno dopo
           v.fine = Math.min(d.getTime(), Date.now() + 60000);
@@ -972,6 +1155,7 @@ if (typeof module !== 'undefined') module.exports = VOCE;
       };
     });
     document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { sincronizza(); D.voci = D.voci.filter(v => v.id !== b.dataset.del); save(); render(); });
+    document.querySelectorAll('#log [data-sf]').forEach(b => b.onclick = () => { sincronizza(); const v = trova(b.dataset.sf); if (v) chiediSforzo(v, null, true); else render(); });
   }
 
   // ---- punti di contatto per il processo unico (APP24): niente accede a D dall'esterno, tutto passa da qui ----
@@ -992,6 +1176,7 @@ if (typeof module !== 'undefined') module.exports = VOCE;
       daiId(D.voci, [], {});
       const out = { formato: 'diario-24h', versione: 1, creato: new Date(t).toISOString(),
         voci: D.voci.map(v => { const o = { label: v.nota ? 'Nota: ' + v.nota : v.label, categoria: CAT[v.label] ? CAT[v.label].cat : 'altro', inizio: new Date(v.inizio).toISOString(), fine: new Date(v.fine == null ? t : v.fine).toISOString(), puntuale: !!v.puntuale, livello: v.livello || null };
+          if (Number.isInteger(v.sforzo) && v.sforzo >= 0 && v.sforzo <= 10) o.sforzo = v.sforzo;   // sforzo percepito 0-10 (29/11/2026): campo in più, «versione» invariata
           if (v.fine == null && !v.puntuale) o.aperta = true; return o; }) };
       return { out, n: D.voci.length, t, inviate: D.voci.filter(v => v.fine != null).map(v => [v.id, J(v)]) };
     },
@@ -2118,13 +2303,19 @@ if (typeof module !== 'undefined') module.exports = PolarCore;
      Il passaggio tra i due stati usa solo transform (con una transizione breve): niente si sposta sotto il dito.
      Piccoli movimenti, il rimbalzo di iOS in cima e in fondo, la pagina che si allunga o si accorcia da sola e la rotella di un
      orario aperto non cambiano lo stato. Se il riquadro è ROSSO e scorre fuori dallo schermo, in alto resta una striscia rossa
-     di una riga: toccandola si torna in cima. Nel giallo e nel verde nessuna striscia. */
+     di una riga: toccandola si torna in cima. Nel giallo e nel verde nessuna striscia.
+     (29/11/2026) Federico: «ricompare appena inverto lo scorrimento, deve essere molto meno sensibile». Ora per farla
+     ricomparire a metà pagina serve una risalita continua di un'intera altezza dello schermo (RITORNO_SCHERMI); i piccoli
+     ripensamenti verso il basso (meno di SOGLIA_PX) durante la risalita non la azzerano. In cima torna comunque al suo posto.
+     Scendendo sparisce come prima (SOGLIA_PX). Valore da tarare sull'iPhone. */
   const SOGLIA_PX = 10;          // movimento minimo nello stesso verso per decidere la direzione
+  const RITORNO_SCHERMI = 1;     // risalita continua (in altezze dello schermo) che la fa ricomparire a metà pagina
+  const ritornoPx = () => Math.max(SOGLIA_PX, Math.round(window.innerHeight * RITORNO_SCHERMI));
   const DURATA_MS = 220;         // come la transizione dell'intestazione nel CSS
   const STRISCIA_PX = 44;        // la striscia compare quando il fondo del riquadro è salito sopra questa altezza
   const QUIETE_MS = 250;         // dopo un cambio di altezza della pagina: lo scorrimento fatto dal browser per compensare non è un gesto
   const intest = document.querySelector('header'), striscia = $('striscia');
-  let agganciata = false, ancora = 0, tRilascio = 0, rafInt = 0, quieteFino = 0, strisciaTesto = '';
+  let agganciata = false, ancora = 0, cima = 0, tRilascio = 0, rafInt = 0, quieteFino = 0, strisciaTesto = '';   // cima: punto più alto raggiunto nella risalita in corso
   const tySu = px => px ? 'translate3d(0,' + Math.round(px) + 'px,0)' : '';
   function tyAttuale() {   // spostamento verticale di adesso, anche a metà di una transizione
     const v = /matrix(3d)?\(([^)]+)\)/.exec(getComputedStyle(intest).transform || '');
@@ -2157,19 +2348,22 @@ if (typeof module !== 'undefined') module.exports = PolarCore;
     const y = Math.min(Math.max(window.scrollY || window.pageYOffset || 0, 0), max), H = intest.offsetHeight;   // rimbalzo di iOS: fuori da 0…max non conta
     if (busy) {                      // processo o controllo in corso: resta in vista
       if (!agganciata) { agganciata = true; mostraIntest(y, H); }
-      ancora = y;
+      ancora = cima = y;
     } else if (y <= 0) {             // in cima: al suo posto nella pagina (i due stati qui non si distinguono)
       if (agganciata || tRilascio || !intest.classList.contains('libera')) { agganciata = false; clearTimeout(tRilascio); tRilascio = 0; posa('none', ''); intest.classList.add('libera'); }
-      ancora = 0;
+      ancora = cima = 0;
     } else if (campoAperto() || performance.now() < quieteFino) {
-      ancora = y;
+      ancora = cima = y;
     } else if (agganciata) {
       if (y < ancora) ancora = y;    // continua a salire: si misura dal punto più alto
-      else if (y - ancora >= SOGLIA_PX) { agganciata = false; ancora = y; nascondiIntest(y, H); }
+      else if (y - ancora >= SOGLIA_PX) { agganciata = false; ancora = cima = y; nascondiIntest(y, H); }
     } else {
-      // in fondo la pagina può «accorciarsi» da sola (rimbalzo, barre del browser): lì non si decide una risalita
-      if (y > ancora || y >= max - 1) ancora = y;   // continua a scendere: si misura dal punto più basso
-      else if (ancora - y >= SOGLIA_PX) { agganciata = true; ancora = y; mostraIntest(y, H); }
+      // ancora = punto più basso da cui è cominciata la risalita; cima = punto più alto raggiunto risalendo.
+      // In fondo la pagina può «accorciarsi» da sola (rimbalzo, barre del browser): lì non si decide una risalita.
+      // Una vera ridiscesa (almeno SOGLIA_PX sotto la cima) fa ripartire il conto; i ripensamenti più piccoli no.
+      if (y >= max - 1 || y - cima >= SOGLIA_PX) ancora = cima = y;
+      else { if (y > ancora) ancora = y; if (y < cima) cima = y; }
+      if (ancora - y >= ritornoPx()) { agganciata = true; ancora = cima = y; mostraIntest(y, H); }
     }
     // striscia rossa: riquadro rosso, nessun processo in corso, e il riquadro (dove andrà l'intestazione) è fuori dallo schermo
     const riq = $('riquadro'), fondo = riq ? riq.offsetTop + riq.offsetHeight : H;   // misurato dall'alto dell'intestazione
