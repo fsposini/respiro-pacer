@@ -368,6 +368,8 @@ const VOCE = (() => {
     // tre tecniche con effetti diversi sul grafico (06/11): prima le specifiche, poi la generica.
     // Wim Hof anche storpiato dalla dettatura: "vim of", "win hof", "wimhof", "wim hoff"
     ['Respirazione Wim Hof', /\b([wvu]h?i[mn]{1,2} ?h?o(?:f|ff|ph)|[wv]im)\b/],
+    // training ipossico (05/12/2026, Federico): stress ormetico respiratorio, NON attività fisica; prima della respirazione generica
+    ['Training ipossico', /\b(ipossi\w*|hypoxi\w*|maschera)\b/],
     ['Respirazione vagale', /\b(vagal\w*|espirazion\w* (?:lung\w*|prolungat\w*|lent\w*)|espir\w* lung\w*)\b/],
     ['Respirazione di coerenza', /\b(coerenz\w*|coherence)\b/],
     ['Respirazione guidata', /\b(respirazion\w*|respiro guidato|esercizi di respiro|pacer)\b/],
@@ -378,8 +380,7 @@ const VOCE = (() => {
     ['Bicicletta', /\b(bici\w*|pedal\w*|ciclismo|spinning)\b/],
     // nuoto (08/11): voce a sé, perché in acqua la fascia di solito si toglie; prima di Allenamento
     ['Nuoto', /\b(nuot\w*|piscina|bracciate)\b/],
-    // 29/11/2026: forza muscolare e maschera ipossica sono voci a sé (prima di Allenamento: «allenamento con i pesi» = forza)
-    ['Allenamento ipossico', /\b(ipossi\w*|hypoxi\w*|maschera)\b/],
+    // 29/11/2026: forza muscolare è una voce a sé (prima di Allenamento: «allenamento con i pesi» = forza)
     ['Allenamento di forza (pesi)', /\b(pesi|sollevament\w*|bilanciere|manubri\w*|kettlebell|squat|panca|forza muscolare|allenamento di forza)\b/],
     ['Allenamento', /\b(palestra|allen\w*|corsa|corr[eo]\w*|jogging|tennis|padel|calcetto|crossfit|sport)\b/],
     ['Camminata', /\b(passeggi\w*|cammin\w*|a piedi|giro col cane|cane fuori)\b/],
@@ -495,12 +496,14 @@ if (typeof module !== 'undefined') module.exports = VOCE;
   const GRUPPI = [
     { id: 'fisica', nome: 'Attività fisica', col: 'var(--fisica)', voci: [
       ['Camminata', 'durata'], ['Allenamento', 'durata'], ['Bicicletta', 'durata'], ['Nuoto', 'durata'], ['Scale / lavoro fisico', 'durata'],
-      // 29/11/2026 (Federico): «Allenamento» è troppo generico; forza muscolare e maschera ipossica si vogliono distinguere
-      ['Allenamento di forza (pesi)', 'durata'], ['Allenamento ipossico', 'durata'] ] },
+      // 29/11/2026 (Federico): «Allenamento» è troppo generico; la forza muscolare si vuole distinguere
+      ['Allenamento di forza (pesi)', 'durata'] ] },
     { id: 'mente', nome: 'Lavoro e mente', col: 'var(--mente)', voci: [
       ['Riunione di lavoro', 'durata'], ['Attività mentale / PC', 'durata'], ['Telefonata o discussione difficile', 'durata'], ['Guida', 'durata'] ] },
     { id: 'recupero', nome: 'Recupero', col: 'var(--recupero)', voci: [
       ['Meditazione', 'durata'], ['Respirazione di coerenza', 'durata'], ['Respirazione vagale', 'durata'], ['Respirazione Wim Hof', 'durata'],
+      // 05/12/2026 (Federico): il training ipossico è stress ormetico respiratorio, non attività fisica: sta con le respirazioni e non chiede lo sforzo
+      ['Training ipossico', 'durata'],
       ['Respirazione guidata', 'durata'], ['Pausa / relax', 'durata'], ['Pisolino', 'durata'] ] },
     { id: 'terapie', nome: 'Terapie, caldo e freddo', col: 'var(--terapie)', voci: [
       ['Airnergy', 'durata'], ['Fotobiomodulazione', 'durata'], ['Sauna', 'durata'], ['Bagno caldo', 'durata'], ['Bagno freddo', 'durata'], ['Doccia fredda', 'durata'], ['Doccia calda', 'durata'] ] },
